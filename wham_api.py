@@ -96,9 +96,8 @@ class WHAM_API(object):
         
         # run WHAM
         results = defaultdict(dict)
-        for batch in dataset:
-            if batch is None: break
-
+        for subj in range(len(dataset)):
+            batch = dataset.load_data(subj)
             _id, x, inits, features, mask, init_root, cam_angvel, frame_id, kwargs = batch
             
             # inference
@@ -113,7 +112,7 @@ class WHAM_API(object):
             results[_id]['trans_world'] = pred['trans_world'].cpu().squeeze(0).numpy()
             results[_id]['frame_id'] = frame_id
         
-        joblib.dump(slam_results, osp.join(output_dir, 'wham_results.pth'))
+        joblib.dump(results, osp.join(output_dir, 'wham_results.pth'))
         return results
     
     @torch.no_grad()
