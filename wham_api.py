@@ -122,9 +122,12 @@ class WHAM_API(object):
         cap, fps, length, width, height = load_video(video)
         os.makedirs(output_dir, exist_ok=True)
 
-        # Whether or not estimating motion in global coordinates
+        # Reuse the models, but start a new tracking timeline for each video.
+        self.detector.initialize_tracking()
+        self.slam = None
         run_global = run_global and _run_global
-        if run_global: self.slam = SLAMModel(video, output_dir, width, height, calib)
+        if run_global:
+            self.slam = SLAMModel(video, output_dir, width, height, calib)
         
         # preprocessing to get detection, tracking, slam results and image features from video input
         tracking_results, slam_results = self.preprocessing(video, cap, fps, length, output_dir)
