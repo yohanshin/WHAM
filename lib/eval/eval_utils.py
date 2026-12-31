@@ -201,16 +201,16 @@ def compute_similarity_transform_torch(S1, S2):
 def batch_compute_similarity_transform_torch(S1, S2):
     '''
     Computes a similarity transform (sR, t) that takes
-    a set of 3D points S1 (3 x N) closest to a set of 3D points S2,
+    batched points S1 (B x D x N or B x N x D, D=2 or 3) closest to S2,
     where R is an 3x3 rotation matrix, t 3x1 translation, s scale.
     i.e. solves the orthogonal Procrutes problem.
     '''
     transposed = False
-    if S1.shape[0] != 3 and S1.shape[0] != 2:
+    if S1.shape[1] not in (2, 3):
         S1 = S1.permute(0,2,1)
         S2 = S2.permute(0,2,1)
         transposed = True
-    assert(S2.shape[1] == S1.shape[1])
+    assert S2.shape == S1.shape
 
     # 1. Remove mean.
     mu1 = S1.mean(axis=-1, keepdims=True)
