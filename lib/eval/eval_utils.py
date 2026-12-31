@@ -421,7 +421,7 @@ def compute_foot_sliding(target_output, pred_output, masks, thr=1e-2):
     Args:
         target_output (SMPL ModelOutput).
         pred_output (SMPL ModelOutput).
-        masks (N).
+        masks (N): valid target frames in prediction order.
     Returns:
         error (N frames in contact).
     """
@@ -429,11 +429,15 @@ def compute_foot_sliding(target_output, pred_output, masks, thr=1e-2):
     # Foot vertices idxs
     foot_idxs = [3216, 3387, 6617, 6787]
     
-    # Compute contact label
-    foot_loc = target_output.vertices[masks][:, foot_idxs]
+    # EMDB predictions contain only valid frames. A gap in the original
+    # timeline is not a one-frame interval for the contact threshold.
+    vertices = target_output.vertices
+    frame_ids = torch.arange(len(vertices), device=vertices.device)[masks]
+    consecutive = frame_ids[1:] == frame_ids[:-1] + 1
+    foot_loc = vertices[:, foot_idxs][masks]
     foot_disp = (foot_loc[1:] - foot_loc[:-1]).norm(2, dim=-1)
-    contact = foot_disp[:] < thr
-    
+    contact = (foot_disp < thr) & consecutive[:, None]
+
     pred_feet_loc = pred_output.vertices[:, foot_idxs]
     pred_disp = (pred_feet_loc[1:] - pred_feet_loc[:-1]).norm(2, dim=-1)
     
