@@ -97,8 +97,9 @@ class CustomDataset(torch.utils.data.Dataset):
         init_smpl = transforms.matrix_to_rotation_6d(init_output.full_pose)
         init_root = transforms.matrix_to_rotation_6d(init_output.global_orient)
         
-        # Process SLAM results
-        cam_angvel = convert_dpvo_to_cam_angvel(self.slam_results, self.fps)
+        # Compute motion on consecutive video frames before selecting this track.
+        frame_ids = self.tracking_results[index]['frame_id']
+        cam_angvel = convert_dpvo_to_cam_angvel(self.slam_results, self.fps)[frame_ids]
         
         return (
             index,                                          # subject id
@@ -108,7 +109,7 @@ class CustomDataset(torch.utils.data.Dataset):
             self._to(mask),                                 # keypoints mask
             init_root.to(self.device),                      # initial root orientation
             self._to(cam_angvel),                           # camera angular velocity
-            self.tracking_results[index]['frame_id'],       # frame indices
+            frame_ids,                                      # frame indices
             {'cam_intrinsics': self._to(self.intrinsics),   # other keyword arguments
              'bbox': self._to(bbox),
              'res': self._to(self.res)},
