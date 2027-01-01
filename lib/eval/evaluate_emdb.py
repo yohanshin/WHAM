@@ -24,9 +24,6 @@ from lib.eval.eval_utils import (
     batch_align_by_pelvis,
     first_align_joints,
     global_align_joints,
-    compute_rte,
-    compute_jitter,
-    compute_foot_sliding
     batch_compute_similarity_transform_torch,
 )
 from lib.utils import transforms
@@ -189,12 +186,6 @@ def main(cfg, args):
             
             w_mpjpe = np.concatenate(w_mpjpe) * m2mm
             wa_mpjpe = np.concatenate(wa_mpjpe) * m2mm
-            
-            # Additional metrics
-            rte = compute_rte(torch.from_numpy(trans[masks]), pred_trans.cpu()) * 1e2
-            jitter = compute_jitter(pred_glob, fps=30)
-            foot_sliding = compute_foot_sliding(target_glob, pred_glob, masks) * m2mm
-            # =======>
             
             # Additional metrics
             rte = compute_rte(torch.from_numpy(trans[masks]), pred_trans.cpu()) * 1e2
