@@ -135,11 +135,16 @@ class DetectionModel(object):
         # Smooth bounding box detection
         ids = list(output.keys())
         for _id in ids:
-            if len(output[_id]['bbox']) < MINIMUM_FRMAES:
+            n_frames = len(output[_id]['bbox'])
+            if n_frames < MINIMUM_FRMAES:
                 del output[_id]
                 continue
             
             kernel = int(int(fps/2) / 2) * 2 + 1
+            # On short, high-fps tracks zero padding can dominate the median.
+            kernel = min(kernel, n_frames)
+            if kernel % 2 == 0:
+                kernel -= 1
             smoothed_bbox = np.array([signal.medfilt(param, kernel) for param in output[_id]['bbox'].T]).T
             output[_id]['bbox'] = smoothed_bbox
         
