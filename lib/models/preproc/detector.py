@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import os.path as osp
+import warnings
 from collections import defaultdict
 
 import numpy as np
@@ -120,11 +121,15 @@ class DetectionModel(object):
         self.pose_results_last = pose_results
     
     def process(self, fps):
+        output = defaultdict(lambda: defaultdict(list))
+        if len(self.tracking_results['id']) == 0:
+            warnings.warn(f"No detections with at least {MINIMUM_JOINTS} visible joints.")
+            return output
+
         for key in ['id', 'frame_id', 'keypoints']:
             self.tracking_results[key] = np.array(self.tracking_results[key])
         self.compute_bboxes_from_keypoints()
             
-        output = defaultdict(lambda: defaultdict(list))
         ids = np.unique(self.tracking_results['id'])
         for _id in ids:
             idxs = np.where(self.tracking_results['id'] == _id)[0]
@@ -143,4 +148,6 @@ class DetectionModel(object):
             smoothed_bbox = np.array([signal.medfilt(param, kernel) for param in output[_id]['bbox'].T]).T
             output[_id]['bbox'] = smoothed_bbox
         
+        if not output:
+            warnings.warn(f"No tracks reached {MINIMUM_FRMAES} observations (checked {len(ids)}).")
         return output

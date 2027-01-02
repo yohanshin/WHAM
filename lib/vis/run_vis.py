@@ -22,7 +22,8 @@ def run_vis_on_demo(cfg, video, results, output_pth, smpl, vis_global=True):
     focal_length = (width ** 2 + height ** 2) ** 0.5
     renderer = Renderer(width, height, focal_length, cfg.DEVICE, smpl.faces)
     
-    if vis_global:
+    sid = None
+    if vis_global and results:
         # setup global coordinate subject
         # current implementation only visualize the subject appeared longest
         n_frames = {k: len(results[k]['frame_ids']) for k in results.keys()}
@@ -72,7 +73,7 @@ def run_vis_on_demo(cfg, video, results, output_pth, smpl, vis_global=True):
         
         if vis_global:
             # render the global coordinate
-            if frame_i in results[sid]['frame_ids']:
+            if sid is not None and frame_i in results[sid]['frame_ids']:
                 frame_i3 = np.where(results[sid]['frame_ids'] == frame_i)[0]
                 verts = verts_glob[[frame_i3]].to(cfg.DEVICE)
                 faces = renderer.faces.clone().squeeze(0)
@@ -82,9 +83,10 @@ def run_vis_on_demo(cfg, video, results, output_pth, smpl, vis_global=True):
                     _global_R = global_R[frame_i3].clone(); _global_T = global_T[frame_i3].clone()
                 cameras = renderer.create_camera(global_R[frame_i3], global_T[frame_i3])
                 img_glob = renderer.render_with_ground(verts, faces, colors, cameras, global_lights)
-            
-            try: img = np.concatenate((img, img_glob), axis=1)
-            except: img = np.concatenate((img, np.ones_like(img) * 255), axis=1)
+            else:
+                # Never carry the previous pose across a gap in this subject's track.
+                img_glob = np.full_like(img, 255)
+            img = np.concatenate((img, img_glob), axis=1)
         
         writer.append_data(img)
         bar.next()
